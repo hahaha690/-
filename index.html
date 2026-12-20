@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+  <title>鑫跃田径云 · 手机端（报名 / 裁判录分 / 查成绩）</title>
+  <style>
+    :root {
+      --blue-1: #1d74ec;
+      --blue-2: #2258d8;
+      --indigo: #4338ca;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --red: #dc2626;
+      --green: #16a34a;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; }
+    body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+    .app-shell { max-width: 560px; margin: 0 auto; min-height: 100vh; }
+
+    /* Top Header */
+    .top-bar {
+      position: sticky; top: 0; z-index: 40;
+      background: linear-gradient(125deg, var(--blue-1) 0%, var(--blue-2) 55%, var(--indigo) 100%);
+      color: #fff; padding: 12px 14px 10px;
+      box-shadow: 0 2px 10px rgba(29, 78, 216, 0.28);
+    }
+    .top-bar-title { font-size: 17px; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .top-bar-sub { font-size: 11px; opacity: 0.9; margin-top: 3px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+    .pill-live { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 700; }
+
+    .page { padding: 12px; display: none; }
+    .page.active { display: block; }
+
+    .card {
+      background: var(--card); border-radius: 14px; padding: 14px;
+      margin-bottom: 12px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+    .card-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+    .card-title { font-size: 15px; font-weight: 800; color: #1e293b; }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .b-blue { background: #dbeafe; color: #1e40af; }
+    .b-green { background: #dcfce7; color: #166534; }
+    .b-amber { background: #fef3c7; color: #92400e; }
+    .b-red { background: #fee2e2; color: #991b1b; }
+
+    .inp, .sel {
+      width: 100%; padding: 9px 11px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+      background: #f8fafc; font-size: 14px; color: var(--text); outline: none;
+    }
+    .inp:focus, .sel:focus { border-color: var(--blue-1); background: #fff; }
+    .field-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .field-col { flex: 1; min-width: 0; }
+    .field-lbl { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      border: none; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: transform 0.08s; text-decoration: none;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; }
+    .btn-success { background: linear-gradient(135deg, #15803d, #16a34a); color: #fff; }
+    .btn-amber { background: #fef3c7; color: #92400e; border: 1.5px solid #f59e0b; }
+    .btn-outline { background: #eff6ff; color: #1d4ed8; border: 1.5px solid #93c5fd; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-block { width: 100%; }
+
+    /* Event chips */
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+    .chip {
+      padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      border: 1.5px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer;
+    }
+    .chip.on { border-color: #1d4ed8; background: #dbeafe; color: #1e40af; }
+
+    /* Result rows */
+    .res-item {
+      display: flex; align-items: center; padding: 9px 0; border-bottom: 1px solid #e2e8f0; gap: 8px;
+    }
+    .res-item:last-child { border-bottom: none; }
+    .rk-box {
+      min-width: 34px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 6px; font-weight: 900; font-size: 14px; color: #fff;
+      background: linear-gradient(180deg, #ef233c, #c8102e);
+    }
+    .rk-box.normal { background: #64748b; }
+    .bib-box {
+      min-width: 48px; padding: 2px 6px; text-align: center; border-radius: 5px;
+      background: #e0e7ff; color: #3730a3; font-family: Consolas, monospace; font-weight: 800; font-size: 12px;
+    }
+    .mark-val { font-family: Consolas, monospace; font-size: 16px; font-weight: 900; color: #1d4ed8; }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    /* High jump horizontal scrollable table */
+    .hj-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1.5px solid #94a3b8; border-radius: 10px; }
+    .hj-table { width: 100%; border-collapse: collapse; min-width: 520px; font-size: 13px; }
+    .hj-table th, .hj-table td { border: 1px solid #cbd5e1; text-align: center; padding: 7px 4px; }
+    .hj-table th { background: #e2e8f0; font-weight: 800; color: #0f172a; }
+    .hj-cell {
+      min-width: 54px; height: 42px; font-family: Consolas, monospace; font-weight: 900; font-size: 15px;
+      color: #1d4ed8; cursor: pointer; background: #fff;
+    }
+    .hj-cell:active { background: #dbeafe; }
+    .hj-cell.cleared { color: #15803d; background: #f0fdf4; }
+    .hj-cell.failed { color: #dc2626; background: #fef2f2; }
+    .hj-sticky { position: sticky; left: 0; background: #fff; z-index: 2; min-width: 82px; text-align: left !important; padding-left: 8px !important; }
+    .hj-table th.hj-sticky { background: #e2e8f0; z-index: 3; }
+
+    /* Distance grid */
+    .dist-card { padding: 10px 0; border-bottom: 1.5px solid #e2e8f0; }
+    .dist-card:last-child { border-bottom: none; }
+    .trial-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .trial-inp {
+      width: 100%; padding: 7px 4px; text-align: center; font-family: Consolas, monospace;
+      font-weight: 800; font-size: 14px; border: 1.5px solid #cbd5e1; border-radius: 8px; background: #f8fafc;
+    }
+    .trial-inp:focus { border-color: #1d4ed8; background: #fff; outline: none; }
+
+    /* Bottom Tab Bar */
+    .tab-bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+      background: #fff; border-top: 1px solid #cbd5e1;
+      display: flex; justify-content: space-around;
+      padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+      max-width: 560px; margin: 0 auto;
+    }
+    .tab-btn {
+      flex: 1; border: none; background: transparent; padding: 2px 0;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      color: #64748b; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn .ico { font-size: 18px; line-height: 1.1; }
+    .tab-btn.active { color: #1d4ed8; }
+
+    /* Bottom Action Sheet for High Jump Cell */
+    .sheet-mask {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); z-index: 90;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .sheet-mask.open { display: flex; }
+    .sheet-box {
+      width: 100%; max-width: 560px; background: #fff; border-radius: 18px 18px 0 0;
+      padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+    }
+    .sheet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+    .sheet-opt {
+      padding: 14px 6px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #f8fafc;
+      font-size: 16px; font-weight: 900; text-align: center; cursor: pointer;
+    }
+    .sheet-opt small { display: block; font-size: 11px; font-weight: 600; color: #64748b; margin-top: 2px; }
+    .sheet-opt.ok { border-color: #86efac; background: #f0fdf4; color: #15803d; }
+    .sheet-opt.fail { border-color: #fca5a5; background: #fef2f2; color: #dc2626; }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 120;
+      background: rgba(15, 23, 42, 0.92); color: #fff; padding: 9px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; display: none; max-width: 90%; text-align: center;
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="top-bar">
+    <div class="top-bar-title">
+      <span id="hdrMeetName">2026年苏州大学第48届田径运动会</span>
+      <span class="pill-live">免审核 H5</span>
+    </div>
+    <div class="top-bar-sub">
+      <span>赛事码：<strong id="hdrMeetId">XY2026-SUDA</strong></span>
+      <span id="hdrModeText">本地/离线双保险已就绪</span>
+    </div>
+  </div>
+
+  <!-- TAB 1: 查成绩 -->
+  <section id="tab-results" class="page active">
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">🔍 切换学校赛事码</span>
+        <span class="badge b-blue">多校独立绑定</span>
+      </div>
+      <div class="field-row" style="margin-bottom:0;">
+        <input id="inpSwitchMeetId" class="inp" value="XY2026-SUDA" placeholder="输入学校赛事码如 XY2026-SUDA" />
+        <button id="btnSwitchMeet" class="btn btn-primary" style="flex-shrink:0;">切换</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><span class="card-title">快速查分（姓名 / 号码 / 单位 / 项目）</span></div>
+      <input id="inpSearchResult" class="inp" placeholder="输入姓名、号码或班级筛选…" />
+    </div>
+
+    <div id="resultsListWrap"></div>
+  </section>
+
+  <!-- TAB 2: 积分榜 -->
+  <section id="tab-standings" class="page">
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">🏆 团体总分与奖牌榜</span>
+        <span class="badge b-green">仅统计已公示项</span>
+      </div>
+      <div id="standingsListWrap"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 线上报名 -->
+  <section id="tab-register" class="page">
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">📝 运动员线上报名</span>
+        <span class="badge b-blue" id="regMaxBadge">每人限报 2 项</span>
+      </div>
+      <div class="field-row">
+        <div class="field-col">
+          <label class="field-lbl">参赛单位 / 班级</label>
+          <select id="selRegUnit" class="sel"></select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-col">
+          <label class="field-lbl">组别</label>
+          <select id="selRegGroup" class="sel"></select>
+        </div>
+        <div class="field-col">
+          <label class="field-lbl">性别</label>
+          <select id="selRegGender" class="sel">
+            <option value="男">男</option>
+            <option value="女">女</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-col">
+          <label class="field-lbl">运动员姓名（必填）</label>
+          <input id="inpRegName" class="inp" placeholder="请输入真实姓名" />
+        </div>
+        <div class="field-col">
+          <label class="field-lbl">学号/工号（选填）</label>
+          <input id="inpRegStuNo" class="inp" placeholder="便于查重" />
+        </div>
+      </div>
+      <label class="field-lbl">选择报名项目（<span id="regPickedCnt">0</span> / <span id="regMaxCnt">2</span>）</label>
+      <div id="regEventChips" class="chip-wrap"></div>
+      <button id="btnSubmitReg" class="btn btn-primary btn-block">提交报名信息</button>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">已提交报名（<span id="regTotalCnt">0</span> 人）</span>
+        <div style="display:flex;gap:6px;">
+          <button id="btnCopyRegPack" class="btn btn-amber btn-sm">📋 复制编排导入包</button>
+          <button id="btnDownloadRegCsv" class="btn btn-outline btn-sm">📥 导出Excel</button>
+        </div>
+      </div>
+      <div class="muted" style="margin-bottom:8px;">在电脑版「鑫跃编排系统 → 6. 联网扫码查成绩 → 导入小程序报名包」直接粘贴即可一键导入分组。</div>
+      <div id="regListWrap"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: 田赛裁判手机端 -->
+  <section id="tab-judge" class="page">
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">🔑 田赛裁判邀请码登录</span>
+        <span class="badge b-blue">断网自动缓存</span>
+      </div>
+      <div class="field-row">
+        <input id="inpJudgeCode" class="inp" placeholder="输入6位邀请码（如 TG-1001）" />
+        <button id="btnJudgeEnter" class="btn btn-primary" style="flex-shrink:0;">进入</button>
+      </div>
+      <div class="field-row" style="margin-bottom:0;">
+        <button class="btn btn-outline btn-sm" style="flex:1;" onclick="quickOpenDemoTask('TG-1001')">体验跳高（TG-1001）</button>
+        <button class="btn btn-outline btn-sm" style="flex:1;" onclick="quickOpenDemoTask('TY-2001')">体验跳远（TY-2001）</button>
+      </div>
+    </div>
+
+    <div id="judgeTaskArea" style="display:none;">
+      <div class="card" style="background:linear-gradient(135deg,#eff6ff,#eef2ff);border-color:#93c5fd;">
+        <div style="font-size:16px;font-weight:900;color:#1e3a8a;" id="judgeTaskTitle"></div>
+        <div class="muted" id="judgeTaskSub" style="margin-top:4px;"></div>
+      </div>
+
+      <!-- 跳高/撑竿跳高电子高度表 -->
+      <div id="judgeHeightPanel" class="card" style="display:none;">
+        <div class="card-hd">
+          <span class="card-title">横杆高度表（点格子录 O / X / - / r）</span>
+          <button id="btnAddHeight" class="btn btn-amber btn-sm">+ 加高度</button>
+        </div>
+        <div class="hj-scroll">
+          <table class="hj-table" id="hjTableEl"></table>
+        </div>
+        <div class="muted" style="margin-top:8px;">TR 26.8 自动判定：1.末高最高 → 2.末高失败少 → 3.截至末高总失败少(不含淘汰XXX) → 4.并列第1决名次赛。</div>
+        <div id="hjJumpOffBox" style="display:none;margin-top:10px;padding:10px;border-radius:10px;background:#fffbeb;border:1.5px solid #f59e0b;"></div>
+      </div>
+
+      <!-- 远度田赛电子表 -->
+      <div id="judgeDistPanel" class="card" style="display:none;">
+        <div class="card-hd">
+          <span class="card-title">远度 6 轮记录表（TR 25.22 次好破平局）</span>
+          <span class="badge b-green">实时排序</span>
+        </div>
+        <div id="distRowsWrap"></div>
+      </div>
+
+      <!-- 双通道提交 -->
+      <div class="card">
+        <div class="card-hd"><span class="card-title">提交成绩至编排处</span></div>
+        <div class="field-row" style="margin-bottom:6px;">
+          <button id="btnJudgeSubmitCloud" class="btn btn-success" style="flex:1;">☁️ 云端提交审核</button>
+          <button id="btnJudgeCopyPack" class="btn btn-amber" style="flex:1;">📋 复制离线成绩包</button>
+        </div>
+        <button id="btnJudgeDownloadPack" class="btn btn-outline btn-sm btn-block">📥 下载本组成绩 JSON 文件（发微信传电脑）</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: 学校总管 -->
+  <section id="tab-admin" class="page">
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">🏫 学校 / 单位总管账号申领</span>
+        <span class="badge b-blue">一校一码</span>
+      </div>
+      <div class="field-row">
+        <div class="field-col">
+          <label class="field-lbl">学校 / 主办单位名称</label>
+          <input id="inpAdmSchool" class="inp" placeholder="如：苏州大学体育学院" />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-col">
+          <label class="field-lbl">运动会全称</label>
+          <input id="inpAdmMeetName" class="inp" placeholder="如：2026年第48届田径运动会" />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-col">
+          <label class="field-lbl">参赛单位 / 班级（逗号分隔）</label>
+          <input id="inpAdmUnits" class="inp" value="24体育教育,25体育教育,26体育教育,24运动训练,25运动训练,26民族传统体育" />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-col">
+          <label class="field-lbl">可选：云函数 HTTP 地址（方案 A 联网同步用）</label>
+          <input id="inpAdmCloudUrl" class="inp" placeholder="留空则纯用方案 C 离线包或局域网" />
+        </div>
+      </div>
+      <button id="btnAdmCreate" class="btn btn-primary btn-block">申领总管账号并生成赛事码</button>
+      <div id="admCreatedBox" style="display:none;margin-top:12px;padding:12px;border-radius:10px;background:#f0fdf4;border:1.5px solid #16a34a;font-size:13px;line-height:1.8;"></div>
+    </div>
+  </section>
+</div>
+
+<!-- Bottom Tab Bar -->
+<nav class="tab-bar">
+  <button class="tab-btn active" data-tab="results"><span class="ico">📊</span><span>查成绩</span></button>
+  <button class="tab-btn" data-tab="standings"><span class="ico">🏆</span><span>积分榜</span></button>
+  <button class="tab-btn" data-tab="register"><span class="ico">📝</span><span>线上报名</span></button>
+  <button class="tab-btn" data-tab="judge"><span class="ico">📐</span><span>田赛裁判</span></button>
+  <button class="tab-btn" data-tab="admin"><span class="ico">🏫</span><span>学校总管</span></button>
+</nav>
+
+<!-- High Jump Cell Picker Bottom Sheet -->
+<div id="hjSheetMask" class="sheet-mask">
+  <div class="sheet-box">
+    <div class="card-hd" style="margin-bottom:4px;">
+      <span class="card-title" id="hjSheetTitle">录试跳结果</span>
+      <button class="btn btn-sm btn-outline" onclick="closeHjSheet()">关闭</button>
+    </div>
+    <div class="sheet-grid">
+      <div class="sheet-opt ok" onclick="pickHjVal('O')">O<small>一次过 (0败)</small></div>
+      <div class="sheet-opt ok" onclick="pickHjVal('XO')">XO<small>二次过 (1败)</small></div>
+      <div class="sheet-opt ok" onclick="pickHjVal('XXO')">XXO<small>三次过 (2败)</small></div>
+      <div class="sheet-opt fail" onclick="pickHjVal('XXX')">XXX<small>三次失败淘汰</small></div>
+      <div class="sheet-opt" onclick="pickHjVal('-')">-<small>免跳</small></div>
+      <div class="sheet-opt fail" onclick="pickHjVal('r')">r<small>退出/放弃</small></div>
+    </div>
+    <button class="btn btn-outline btn-block" onclick="pickHjVal('')">清空本格</button>
+  </div>
+</div>
+
+<div id="toastEl" class="toast"></div>
+
+<script>
+(function() {
+  const LS_KEY = "xinyue_h5_v2_store";
+  const DEFAULT_DATA = {
+    cloudUrl: "",
+    currentMeetId: "XY2026-SUDA",
+    meets: {
+      "XY2026-SUDA": {
+        meetId: "XY2026-SUDA",
+        schoolName: "苏州大学体育学院",
+        meetName: "2026年苏州大学第48届田径运动会",
+        adminToken: "ADM-889900",
+        maxEventsPerAthlete: 2,
+        units: ["24体育教育", "25体育教育", "26体育教育", "24运动训练", "25运动训练", "26运动训练", "26民族传统体育", "26运动康复"],
+        groups: ["甲组", "乙组"],
+        events: ["100米", "200米", "400米", "800米", "1500米", "跳高", "跳远", "铅球", "标枪"]
+      }
+    },
+    published: {
+      "XY2026-SUDA": {
+        meetName: "2026年苏州大学第48届田径运动会",
+        updatedAt: "实时",
+        eventsData: [
+          {
+            title: "甲组 男子 铅球 决赛总成绩",
+            rows: [
+              { rank: 1, bib: "0718", name: "丁子阳", unit: "25运动训练", mark: "18.63米", points: 9 },
+              { rank: 2, bib: "0418", name: "姜书豪", unit: "26民族传统体育", mark: "18.36米", points: 7 },
+              { rank: 3, bib: "0410", name: "裴铭泽", unit: "26民族传统体育", mark: "17.98米", points: 6 },
+              { rank: 4, bib: "0715", name: "尚少凡", unit: "25运动训练", mark: "17.52米", points: 5 }
+            ]
+          }
+        ],
+        standings: [
+          { unit: "25运动训练", points: 28, gold: 2, silver: 1, bronze: 1 },
+          { unit: "26民族传统体育", points: 19, gold: 1, silver: 1, bronze: 1 },
+          { unit: "24体育教育", points: 15, gold: 1, silver: 0, bronze: 1 },
+          { unit: "26运动训练", points: 11, gold: 0, silver: 2, bronze: 0 }
+        ]
+      }
+    },
+    registrations: [],
+    fieldTasks: {
+      "TG-1001": {
+        inviteCode: "TG-1001", meetId: "XY2026-SUDA", evKey: "g1__男__e7",
+        groupName: "甲组", gender: "男", eventName: "跳高", eventType: "height", heatNo: 1,
+        heights: ["1.85", "1.90", "1.95", "2.00", "2.05", "2.08"],
+        athletes: [
+          { id: "a1", bib: "0101", name: "选手A", unit: "24体育教育", laneNo: 1 },
+          { id: "a2", bib: "0102", name: "选手B", unit: "25运动训练", laneNo: 2 },
+          { id: "a3", bib: "0103", name: "选手C", unit: "26体育教育", laneNo: 3 },
+          { id: "a4", bib: "0104", name: "选手D", unit: "24运动训练", laneNo: 4 },
+          { id: "a5", bib: "0105", name: "选手E", unit: "26民族传统体育", laneNo: 5 },
+          { id: "a6", bib: "0106", name: "选手F", unit: "25体育教育", laneNo: 6 }
+        ],
+        records: {
+          a1: { cells: { "1.85": "-", "1.90": "O", "1.95": "XO", "2.00": "XO", "2.05": "XO", "2.08": "XXX" }, jumpOffRank: 0 },
+          a2: { cells: { "1.85": "O", "1.90": "O", "1.95": "O", "2.00": "XXO", "2.05": "XO", "2.08": "XXX" }, jumpOffRank: 0 },
+          a3: { cells: { "1.85": "O", "1.90": "XO", "1.95": "XO", "2.00": "-", "2.05": "XO", "2.08": "-" }, jumpOffRank: 0 },
+          a4: { cells: { "1.85": "-", "1.90": "O", "1.95": "O", "2.00": "XXO", "2.05": "XXX" }, jumpOffRank: 0 },
+          a5: { cells: { "1.85": "XO", "1.90": "O", "1.95": "XXO", "2.00": "XO", "2.05": "XXX" }, jumpOffRank: 0 },
+          a6: { cells: { "1.85": "-", "1.90": "XO", "1.95": "XXO", "2.00": "XO", "2.05": "XXX" }, jumpOffRank: 0 }
+        }
+      },
+      "TY-2001": {
+        inviteCode: "TY-2001", meetId: "XY2026-SUDA", evKey: "g1__男__e8",
+        groupName: "甲组", gender: "男", eventName: "跳远", eventType: "distance", heatNo: 1,
+        athletes: [
+          { id: "b1", bib: "0201", name: "张明宇", unit: "25运动训练", laneNo: 1 },
+          { id: "b2", bib: "0202", name: "李浩然", unit: "24体育教育", laneNo: 2 },
+          { id: "b3", bib: "0203", name: "王浩宇", unit: "26民族传统体育", laneNo: 3 },
+          { id: "b4", bib: "0204", name: "陈俊杰", unit: "26运动康复", laneNo: 4 }
+        ],
+        records: {
+          b1: { trials: ["6.82", "X", "6.95", "", "", ""] },
+          b2: { trials: ["6.95", "6.70", "X", "", "", ""] },
+          b3: { trials: ["6.65", "6.78", "6.71", "", "", ""] },
+          b4: { trials: ["6.40", "X", "6.52", "", "", ""] }
+        }
+      }
+    }
+  };
+
+  let store = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (saved && saved.meets) {
+      store = {
+        ...DEFAULT_DATA,
+        ...saved,
+        meets: { ...DEFAULT_DATA.meets, ...(saved.meets || {}) },
+        published: { ...DEFAULT_DATA.published, ...(saved.published || {}) },
+        fieldTasks: { ...DEFAULT_DATA.fieldTasks, ...(saved.fieldTasks || {}) }
+      };
+    }
+  } catch (_) {}
+
+  function saveStore() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } catch (_) {}
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toastEl");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.style.display = "none"; }, 2400);
+  }
+
+  async function callCloud(action, payload = {}) {
+    if (!store.cloudUrl) return { ok: false, noCloud: true };
+    const r = await fetch(store.cloudUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, meetId: store.currentMeetId, ...payload })
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  }
+
+  // ==================== TR 26.8 & TR 25.22 田赛核心判定引擎 ====================
+  function parseHeightCell(cellStr) {
+    const s = String(cellStr || "").trim().toUpperCase();
+    if (!s) return { cleared: false, fails: 0, attemptsToClear: null };
+    const cleared = s.includes("O");
+    const fails = (s.match(/X/g) || []).length;
+    let attemptsToClear = null;
+    if (cleared) {
+      const oIdx = s.indexOf("O");
+      attemptsToClear = (s.slice(0, oIdx).match(/X/g) || []).length + 1;
+    }
+    return { cleared, fails, attemptsToClear };
+  }
+
+  function evaluateVerticalJump(athletes, heights, records) {
+    const hList = (heights || []).map((h) => ({ label: String(h), val: parseFloat(h) })).filter((x) => Number.isFinite(x.val) && x.val > 0);
+    const rows = (athletes || []).map((a) => {
+      const rec = (records && records[a.id]) || {};
+      const cells = rec.cells || {};
+      let bestVal = null, bestIdx = -1, lastAtt = null;
+      hList.forEach((hObj, idx) => {
+        const p = parseHeightCell(cells[hObj.label]);
+        if (p.cleared && (bestVal == null || hObj.val >= bestVal)) {
+          bestVal = hObj.val; bestIdx = idx; lastAtt = p.attemptsToClear;
+        }
+      });
+      let totalFails = null;
+      if (bestIdx >= 0) {
+        let sum = 0;
+        for (let i = 0; i <= bestIdx; i++) {
+          const p = parseHeightCell(cells[hList[i].label]);
+          sum += (i === bestIdx) ? Math.max(0, (lastAtt || 1) - 1) : p.fails;
+        }
+        totalFails = sum;
+      }
+      const hasAny = hList.some((h) => String(cells[h.label] || "").trim() !== "");
+      const status = bestVal == null && hasAny ? "NM(无成绩)" : "正常";
+      return {
+        athlete: a, mark: bestVal != null ? bestVal.toFixed(2) : "", numVal: status === "正常" ? bestVal : null,
+        status, lastHeightAttempts: lastAtt, totalFailures: totalFails,
+        jumpOffRank: Number(rec.jumpOffRank) || 0, isVertTieFirst: false, rank: null, tieBreakNote: ""
+      };
+    });
+    const cmp = (a, b) => {
+      if (a.numVal !== b.numVal) return b.numVal - a.numVal;
+      if (a.lastHeightAttempts != null && b.lastHeightAttempts != null && a.lastHeightAttempts !== b.lastHeightAttempts) return a.lastHeightAttempts - b.lastHeightAttempts;
+      if (a.totalFailures != null && b.totalFailures != null && a.totalFailures !== b.totalFailures) return a.totalFailures - b.totalFailures;
+      const ja = a.jumpOffRank > 0 ? a.jumpOffRank : 99;
+      const jb = b.jumpOffRank > 0 ? b.jumpOffRank : 99;
+      return ja - jb;
+    };
+    const valid = rows.filter((r) => r.numVal != null);
+    valid.sort(cmp);
+    if (valid.length > 1) {
+      const t0 = valid[0];
+      const tiedTop = valid.filter((r) => r.numVal === t0.numVal && r.lastHeightAttempts === t0.lastHeightAttempts && r.totalFailures === t0.totalFailures);
+      if (tiedTop.length > 1) tiedTop.forEach((r) => { r.isVertTieFirst = true; });
+    }
+    let i = 0;
+    while (i < valid.length) {
+      let j = i;
+      while (j + 1 < valid.length && cmp(valid[j + 1], valid[i]) === 0) j++;
+      for (let k = i; k <= j; k++) valid[k].rank = i + 1;
+      i = j + 1;
+    }
+    return rows;
+  }
+
+  function evaluateDistanceField(athletes, records) {
+    const rows = (athletes || []).map((a) => {
+      const rec = (records && records[a.id]) || {};
+      const trials = Array.isArray(rec.trials) ? rec.trials : ["", "", "", "", "", ""];
+      const nums = trials.map((t) => {
+        const s = String(t || "").trim().toUpperCase();
+        if (!s || s === "X" || s === "-" || s === "NM") return null;
+        const v = parseFloat(s);
+        return Number.isFinite(v) && v > 0 ? v : null;
+      }).filter((v) => v != null).sort((x, y) => y - x);
+      const best = nums.length ? nums[0] : null;
+      const hasAny = trials.some((t) => String(t || "").trim() !== "");
+      return {
+        athlete: a, trials, sortedTrials: nums, mark: best != null ? best.toFixed(2) : "",
+        numVal: best, status: best == null && hasAny ? "NM(无成绩)" : "正常", rank: null, tieBreakNote: ""
+      };
+    });
+    const cmp = (a, b) => {
+      if (a.numVal !== b.numVal) return b.numVal - a.numVal;
+      const ml = Math.max(a.sortedTrials.length, b.sortedTrials.length);
+      for (let k = 1; k < ml; k++) {
+        const av = a.sortedTrials[k] != null ? a.sortedTrials[k] : -1;
+        const bv = b.sortedTrials[k] != null ? b.sortedTrials[k] : -1;
+        if (av !== bv) return bv - av;
+      }
+      return 0;
+    };
+    const valid = rows.filter((r) => r.numVal != null);
+    valid.sort(cmp);
+    let i = 0;
+    while (i < valid.length) {
+      let j = i;
+      while (j + 1 < valid.length && cmp(valid[j + 1], valid[i]) === 0) j++;
+      for (let k = i; k <= j; k++) valid[k].rank = i + 1;
+      i = j + 1;
+    }
+    for (let k = 0; k + 1 < valid.length; k++) {
+      if (valid[k].numVal === valid[k + 1].numVal && cmp(valid[k], valid[k + 1]) < 0) {
+        valid[k].tieBreakNote = "TR25.22 次好成绩胜出";
+      }
+    }
+    return rows;
+  }
+
+  // ==================== 导航与全局渲染 ====================
+  function getCurMeet() {
+    return store.meets[store.currentMeetId] || DEFAULT_DATA.meets["XY2026-SUDA"];
+  }
+
+  function renderHeader() {
+    const m = getCurMeet();
+    document.getElementById("hdrMeetName").textContent = m.meetName;
+    document.getElementById("hdrMeetId").textContent = m.meetId;
+    document.getElementById("inpSwitchMeetId").value = m.meetId;
+    document.getElementById("hdrModeText").textContent = store.cloudUrl ? "☁️ 云开发直连 + 离线双保险" : "离线/微信扫码免审核模式";
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === "tab-" + tabName));
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+    if (tabName === "results") renderResults();
+    else if (tabName === "standings") renderStandings();
+    else if (tabName === "register") renderRegister();
+    else if (tabName === "admin") document.getElementById("inpAdmCloudUrl").value = store.cloudUrl || "";
+  }
+
+  document.querySelectorAll(".tab-btn").forEach((b) => {
+    b.addEventListener("click", () => switchTab(b.dataset.tab));
+  });
+
+  // ==================== TAB 1 & 2: 查成绩 & 积分榜 ====================
+  function renderResults() {
+    const pub = store.published[store.currentMeetId] || DEFAULT_DATA.published["XY2026-SUDA"];
+    const kw = (document.getElementById("inpSearchResult").value || "").trim().toLowerCase();
+    const wrap = document.getElementById("resultsListWrap");
+    const list = (pub.eventsData || []).map((ev) => {
+      const rows = kw ? (ev.rows || []).filter((r) =>
+        String(r.name || "").toLowerCase().includes(kw) ||
+        String(r.bib || "").toLowerCase().includes(kw) ||
+        String(r.unit || "").toLowerCase().includes(kw) ||
+        String(ev.title || "").toLowerCase().includes(kw)
+      ) : (ev.rows || []);
+      return { ...ev, rows };
+    }).filter((ev) => ev.rows.length > 0);
+
+    if (!list.length) {
+      wrap.innerHTML = `<div class="card muted" style="text-align:center;padding:28px 12px;">暂无匹配的已公示成绩</div>`;
+      return;
+    }
+    wrap.innerHTML = list.map((ev) => `
+      <div class="card">
+        <div class="card-hd">
+          <span class="card-title">${esc(ev.title)}</span>
+          <span class="badge b-green">已公示</span>
+        </div>
+        ${ev.rows.map((r) => `
+          <div class="res-item">
+            <span class="rk-box ${r.rank <= 3 ? "" : "normal"}">${r.rank || "—"}</span>
+            <span class="bib-box">${esc(r.bib || "—")}</span>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:800;">${esc(r.name)}</div>
+              <div class="muted">${esc(r.unit)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="mark-val">${esc(r.mark)}</div>
+              ${r.points > 0 ? `<div style="font-size:11px;font-weight:700;color:#15803d;">+${r.points}分</div>` : ""}
+            </div>
+          </div>`).join("")}
+      </div>`).join("");
+  }
+
+  function renderStandings() {
+    const pub = store.published[store.currentMeetId] || DEFAULT_DATA.published["XY2026-SUDA"];
+    const rows = pub.standings || [];
+    const wrap = document.getElementById("standingsListWrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div class="muted" style="text-align:center;padding:24px 0;">暂无已结算团体总分</div>`;
+      return;
+    }
+    wrap.innerHTML = rows.map((r, idx) => `
+      <div class="res-item">
+        <span class="rk-box ${idx < 3 ? "" : "normal"}">${idx + 1}</span>
+        <div style="flex:1;font-weight:800;font-size:15px;">${esc(r.unit)}</div>
+        <div class="muted" style="margin-right:8px;">🥇${r.gold} 🥈${r.silver} 🥉${r.bronze}</div>
+        <div class="mark-val">${r.points}分</div>
+      </div>`).join("");
+  }
+
+  document.getElementById("inpSearchResult").addEventListener("input", renderResults);
+  document.getElementById("btnSwitchMeet").addEventListener("click", async () => {
+    const mid = document.getElementById("inpSwitchMeetId").value.trim().toUpperCase();
+    if (!mid) return;
+    store.currentMeetId = mid;
+    saveStore();
+    renderHeader();
+    if (store.cloudUrl) {
+      try {
+        const res = await callCloud("getPublishedResults", { meetId: mid });
+        if (res.ok && res.data) { store.published[mid] = res.data; saveStore(); }
+      } catch (_) {}
+    }
+    renderResults();
+    showToast("已切换至赛事：" + mid);
+  });
+
+  // ==================== TAB 3: 线上报名 ====================
+  let pickedRegEvents = [];
+  function renderRegister() {
+    const m = getCurMeet();
+    document.getElementById("selRegUnit").innerHTML = (m.units || []).map((u) => `<option value="${esc(u)}">${esc(u)}</option>`).join("");
+    document.getElementById("selRegGroup").innerHTML = (m.groups || ["甲组", "乙组"]).map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
+    const maxN = Number(m.maxEventsPerAthlete) || 2;
+    document.getElementById("regMaxBadge").textContent = `每人限报 ${maxN} 项`;
+    document.getElementById("regMaxCnt").textContent = String(maxN);
+    document.getElementById("regPickedCnt").textContent = String(pickedRegEvents.length);
+    document.getElementById("regEventChips").innerHTML = (m.events || []).map((ev) => {
+      const on = pickedRegEvents.includes(ev);
+      return `<span class="chip ${on ? "on" : ""}" data-reg-ev="${esc(ev)}">${on ? "✓ " : ""}${esc(ev)}</span>`;
+    }).join("");
+    const list = store.registrations.filter((x) => x.meetId === m.meetId);
+    document.getElementById("regTotalCnt").textContent = String(list.length);
+    document.getElementById("regListWrap").innerHTML = list.length ? list.map((r) => `
+      <div style="padding:8px 0;border-bottom:1px solid #e2e8f0;font-size:13px;">
+        <strong>${esc(r.name)}</strong>（${esc(r.unitName)} · ${esc(r.groupName)}${esc(r.gender)}子）→ <span style="color:#1d4ed8;font-weight:700;">${esc((r.events || []).join("、"))}</span>
+      </div>`).join("") : `<div class="muted" style="text-align:center;padding:16px 0;">暂无线下/手机报名记录</div>`;
+  }
+
+  document.getElementById("regEventChips").addEventListener("click", (e) => {
+    const ch = e.target.closest("[data-reg-ev]");
+    if (!ch) return;
+    const ev = ch.dataset.regEv;
+    const maxN = Number(getCurMeet().maxEventsPerAthlete) || 2;
+    if (pickedRegEvents.includes(ev)) {
+      pickedRegEvents = pickedRegEvents.filter((x) => x !== ev);
+    } else {
+      if (pickedRegEvents.length >= maxN) { showToast(`每人最多限报 ${maxN} 项`); return; }
+      pickedRegEvents.push(ev);
+    }
+    renderRegister();
+  });
+
+  document.getElementById("btnSubmitReg").addEventListener("click", async () => {
+    const name = document.getElementById("inpRegName").value.trim();
+    if (!name) { showToast("请填写运动员姓名"); return; }
+    if (!pickedRegEvents.length) { showToast("请至少选择 1 个项目"); return; }
+    const item = {
+      id: "reg_" + Date.now(),
+      meetId: store.currentMeetId,
+      unitName: document.getElementById("selRegUnit").value,
+      groupName: document.getElementById("selRegGroup").value,
+      gender: document.getElementById("selRegGender").value,
+      name,
+      studentNo: document.getElementById("inpRegStuNo").value.trim(),
+      events: [...pickedRegEvents],
+      createdAt: new Date().toISOString()
+    };
+    store.registrations.unshift(item);
+    saveStore();
+    if (store.cloudUrl) {
+      try { await callCloud("submitRegistration", item); } catch (_) {}
+    }
+    document.getElementById("inpRegName").value = "";
+    document.getElementById("inpRegStuNo").value = "";
+    pickedRegEvents = [];
+    renderRegister();
+    showToast("✓ 报名提交成功！");
+  });
+
+  function copyTextSafe(txt, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast(okMsg)).catch(() => fallbackCopy(txt, okMsg));
+    } else {
+      fallbackCopy(txt, okMsg);
+    }
+  }
+  function fallbackCopy(txt, okMsg) {
+    const ta = document.createElement("textarea");
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); showToast(okMsg); } catch (_) { prompt("请长按全选复制：", txt); }
+    ta.remove();
+  }
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+
+  document.getElementById("btnCopyRegPack").addEventListener("click", () => {
+    const list = store.registrations.filter((x) => x.meetId === store.currentMeetId);
+    const pack = { type: "XINYUE_MP_REGISTRATIONS_V2", meetId: store.currentMeetId, exportedAt: new Date().toISOString(), registrations: list };
+    copyTextSafe(JSON.stringify(pack), "✓ 已复制编排导入包，可直接粘贴到电脑编排系统！");
+  });
+
+  document.getElementById("btnDownloadRegCsv").addEventListener("click", () => {
+    const list = store.registrations.filter((x) => x.meetId === store.currentMeetId);
+    const header = "单位,组别,性别,姓名,学号,报名项目\n";
+    const body = list.map((r) => [r.unitName, r.groupName, r.gender, r.name, r.studentNo, (r.events || []).join("/")].map((x) => `"${String(x || "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    downloadFile(`鑫跃线上报名表_${store.currentMeetId}.csv`, "\uFEFF" + header + body, "text/csv;charset=utf-8");
+  });
+
+  // ==================== TAB 4: 田赛裁判手机端 ====================
+  let curTask = null;
+  let activeHjEdit = null; // { aid, height }
+
+  window.quickOpenDemoTask = function(code) {
+    document.getElementById("inpJudgeCode").value = code;
+    enterJudgeTask(code);
+  };
+
+  async function enterJudgeTask(code) {
+    const c = String(code || "").trim().toUpperCase();
+    if (!c) { showToast("请输入6位邀请码"); return; }
+    let task = store.fieldTasks[c];
+    if (!task && store.cloudUrl) {
+      try {
+        const res = await callCloud("verifyInviteCode", { inviteCode: c });
+        if (res.ok && res.task) { task = res.task; store.fieldTasks[c] = task; saveStore(); }
+      } catch (_) {}
+    }
+    if (!task) { showToast("邀请码无效（可点下方按钮体验 TG-1001 跳高 或 TY-2001 跳远）"); return; }
+    curTask = task;
+    document.getElementById("judgeTaskArea").style.display = "block";
+    document.getElementById("judgeTaskTitle").textContent = `${task.groupName} ${task.gender}子 ${task.eventName}（第${task.heatNo}组）`;
+    document.getElementById("judgeTaskSub").textContent = `邀请码：${task.inviteCode} ｜ 共 ${task.athletes.length} 人 ｜ 每次操作自动本地缓存`;
+    renderJudgeTask();
+  }
+
+  function renderJudgeTask() {
+    if (!curTask) return;
+    const isHeight = curTask.eventType === "height";
+    document.getElementById("judgeHeightPanel").style.display = isHeight ? "block" : "none";
+    document.getElementById("judgeDistPanel").style.display = isHeight ? "none" : "block";
+
+    if (isHeight) {
+      const evalRows = evaluateVerticalJump(curTask.athletes, curTask.heights, curTask.records);
+      const thead = `<thead><tr><th class="hj-sticky">姓名/号码</th>${curTask.heights.map((h) => `<th>${esc(h)}</th>`).join("")}<th>总败</th><th>成绩/名次</th></tr></thead>`;
+      const tbody = `<tbody>${evalRows.map((r) => {
+        const cells = (curTask.records[r.athlete.id] && curTask.records[r.athlete.id].cells) || {};
+        return `<tr style="${r.isVertTieFirst ? "background:#fffbeb;" : ""}">
+          <td class="hj-sticky"><strong>${esc(r.athlete.name)}</strong><div class="muted">${esc(r.athlete.bib)}</div></td>
+          ${curTask.heights.map((h) => {
+            const v = cells[h] || "";
+            const cls = v.includes("O") ? "cleared" : (v.includes("X") || v === "r" ? "failed" : "");
+            return `<td class="hj-cell ${cls}" onclick="openHjSheet('${r.athlete.id}','${esc(r.athlete.name)}','${esc(h)}')">${esc(v || "·")}</td>`;
+          }).join("")}
+          <td style="font-weight:800;">${r.totalFailures != null ? r.totalFailures : "—"}</td>
+          <td><div style="font-weight:900;color:${r.rank && r.rank <= 3 ? "#dc2626" : "#0f172a"};">${r.rank ? "第" + r.rank + "名" : "—"}</div><div class="muted">${esc(r.mark || r.status)}</div></td>
+        </tr>`;
+      }).join("")}</tbody>`;
+      document.getElementById("hjTableEl").innerHTML = thead + tbody;
+
+      const tieRows = evalRows.filter((r) => r.isVertTieFirst || r.jumpOffRank > 0);
+      const joBox = document.getElementById("hjJumpOffBox");
+      if (tieRows.length > 0) {
+        joBox.style.display = "block";
+        joBox.innerHTML = `<div style="font-weight:800;color:#92400e;margin-bottom:6px;">🏆 检测到并列第 1 名，若已进行决名次赛请选顺位：</div>` +
+          tieRows.map((r) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;">
+              <strong>${esc(r.athlete.name)}（${esc(r.mark)}米）</strong>
+              <select class="sel" style="width:auto;padding:4px 8px;font-size:12px;" onchange="setJumpOffRank('${r.athlete.id}', this.value)">
+                <option value="0" ${!r.jumpOffRank ? "selected" : ""}>未加赛(并列)</option>
+                <option value="1" ${r.jumpOffRank === 1 ? "selected" : ""}>🏆 决名次 第1名</option>
+                <option value="2" ${r.jumpOffRank === 2 ? "selected" : ""}>🥈 决名次 第2名</option>
+                <option value="3" ${r.jumpOffRank === 3 ? "selected" : ""}>🥉 决名次 第3名</option>
+                <option value="4" ${r.jumpOffRank === 4 ? "selected" : ""}>决名次 第4名</option>
+                <option value="5" ${r.jumpOffRank === 5 ? "selected" : ""}>决名次 第5名</option>
+              </select>
+            </div>`).join("");
+      } else {
+        joBox.style.display = "none";
+      }
+    } else {
+      const evalRows = evaluateDistanceField(curTask.athletes, curTask.records);
+      document.getElementById("distRowsWrap").innerHTML = evalRows.map((r) => `
+        <div class="dist-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div><strong>${r.athlete.laneNo}号 ${esc(r.athlete.name)}</strong> <span class="muted">(${esc(r.athlete.bib)} · ${esc(r.athlete.unit)})</span></div>
+            <div><strong style="color:#dc2626;">${r.rank ? "第" + r.rank + "名" : "—"}</strong> <strong style="color:#1d4ed8;margin-left:6px;">${r.mark ? r.mark + "米" : r.status}</strong></div>
+          </div>
+          <div class="trial-grid">
+            ${[0,1,2,3,4,5].map((ti) => `<input class="trial-inp" value="${esc(r.trials[ti] || "")}" placeholder="第${ti+1}轮/X/-" onchange="setDistTrial('${r.athlete.id}', ${ti}, this.value)" />`).join("")}
+          </div>
+          ${r.tieBreakNote ? `<div style="font-size:11px;color:#1d4ed8;margin-top:4px;font-weight:700;">✓ ${esc(r.tieBreakNote)}</div>` : ""}
+        </div>`).join("");
+    }
+    saveStore();
+  }
+
+  window.openHjSheet = function(aid, name, height) {
+    activeHjEdit = { aid, height };
+    document.getElementById("hjSheetTitle").textContent = `${name} · 横杆 ${height} 米`;
+    document.getElementById("hjSheetMask").classList.add("open");
+  };
+  window.closeHjSheet = function() {
+    document.getElementById("hjSheetMask").classList.remove("open");
+    activeHjEdit = null;
+  };
+  window.pickHjVal = function(val) {
+    if (!curTask || !activeHjEdit) return;
+    const { aid, height } = activeHjEdit;
+    if (!curTask.records[aid]) curTask.records[aid] = { cells: {}, jumpOffRank: 0 };
+    if (!curTask.records[aid].cells) curTask.records[aid].cells = {};
+    curTask.records[aid].cells[height] = val;
+    closeHjSheet();
+    renderJudgeTask();
+  };
+  window.setJumpOffRank = function(aid, val) {
+    if (!curTask) return;
+    if (!curTask.records[aid]) curTask.records[aid] = { cells: {}, jumpOffRank: 0 };
+    curTask.records[aid].jumpOffRank = Number(val) || 0;
+    renderJudgeTask();
+  };
+  window.setDistTrial = function(aid, ti, val) {
+    if (!curTask) return;
+    if (!curTask.records[aid]) curTask.records[aid] = { trials: ["","","","","",""] };
+    if (!Array.isArray(curTask.records[aid].trials)) curTask.records[aid].trials = ["","","","","",""];
+    curTask.records[aid].trials[ti] = String(val || "").trim().toUpperCase();
+    renderJudgeTask();
+  };
+
+  document.getElementById("btnAddHeight").addEventListener("click", () => {
+    if (!curTask) return;
+    const h = prompt("请输入新横杆高度（米，如 2.11）：");
+    if (!h) return;
+    const v = parseFloat(h);
+    if (!Number.isFinite(v) || v <= 0) { showToast("高度格式不正确"); return; }
+    const lbl = v.toFixed(2);
+    if (!curTask.heights.includes(lbl)) {
+      curTask.heights.push(lbl);
+      renderJudgeTask();
+    }
+  });
+
+  document.getElementById("btnJudgeEnter").addEventListener("click", () => enterJudgeTask(document.getElementById("inpJudgeCode").value));
+
+  function buildFieldSubmissionPack() {
+    if (!curTask) return null;
+    const rows = curTask.eventType === "height"
+      ? evaluateVerticalJump(curTask.athletes, curTask.heights, curTask.records)
+      : evaluateDistanceField(curTask.athletes, curTask.records);
+    return {
+      type: "XINYUE_FIELD_RESULT_PACK_V2",
+      inviteCode: curTask.inviteCode,
+      meetId: curTask.meetId,
+      evKey: curTask.evKey,
+      groupName: curTask.groupName,
+      gender: curTask.gender,
+      eventName: curTask.eventName,
+      eventType: curTask.eventType,
+      heatNo: curTask.heatNo,
+      heights: curTask.heights || [],
+      submittedAt: new Date().toISOString(),
+      entries: rows.map((r) => ({
+        athleteId: r.athlete.id,
+        bib: r.athlete.bib,
+        name: r.athlete.name,
+        mark: r.mark,
+        status: r.status,
+        lastHeightAttempts: r.lastHeightAttempts != null ? r.lastHeightAttempts : null,
+        totalFailures: r.totalFailures != null ? r.totalFailures : null,
+        jumpOffRank: r.jumpOffRank || 0,
+        trials: r.trials || [],
+        rank: r.rank
+      }))
+    };
+  }
+
+  document.getElementById("btnJudgeSubmitCloud").addEventListener("click", async () => {
+    const pack = buildFieldSubmissionPack();
+    if (!pack) return;
+    if (!store.cloudUrl) {
+      showToast("未配置云接口，已自动为您复制离线成绩包！");
+      copyTextSafe(JSON.stringify(pack), "✓ 已复制离线成绩包，发微信给编排电脑即可一键入库！");
+      return;
+    }
+    try {
+      const res = await callCloud("submitFieldTask", { inviteCode: curTask.inviteCode, heights: curTask.heights, records: curTask.records, pack });
+      if (res.ok) showToast("✓ 已提交至编排电脑待审核队列！");
+      else showToast("云端提交失败，请使用离线成绩包兜底");
+    } catch (_) {
+      showToast("网络较弱，已改用复制离线成绩包兜底");
+      copyTextSafe(JSON.stringify(pack), "✓ 已复制离线成绩包！");
+    }
+  });
+
+  document.getElementById("btnJudgeCopyPack").addEventListener("click", () => {
+    const pack = buildFieldSubmissionPack();
+    if (pack) copyTextSafe(JSON.stringify(pack), "✓ 已复制离线成绩包，发微信给编排电脑粘贴审核即可！");
+  });
+
+  document.getElementById("btnJudgeDownloadPack").addEventListener("click", () => {
+    const pack = buildFieldSubmissionPack();
+    if (pack) downloadFile(`${pack.groupName}${pack.gender}子${pack.eventName}_第${pack.heatNo}组_回传包.json`, JSON.stringify(pack, null, 2), "application/json");
+  });
+
+  // ==================== TAB 5: 学校总管 ====================
+  document.getElementById("btnAdmCreate").addEventListener("click", async () => {
+    const schoolName = document.getElementById("inpAdmSchool").value.trim();
+    const meetName = document.getElementById("inpAdmMeetName").value.trim();
+    const units = document.getElementById("inpAdmUnits").value.split(/[,，、\n]/).map((s) => s.trim()).filter(Boolean);
+    const cloudUrl = document.getElementById("inpAdmCloudUrl").value.trim();
+    store.cloudUrl = cloudUrl;
+    if (!schoolName || !meetName) { showToast("请填写学校和运动会名称"); return; }
+    const meetId = `XY${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const adminToken = `ADM-${Math.floor(100000 + Math.random() * 900000)}`;
+    const meet = {
+      meetId, schoolName, meetName, adminToken, maxEventsPerAthlete: 2,
+      units: units.length ? units : DEFAULT_DATA.meets["XY2026-SUDA"].units,
+      groups: ["甲组", "乙组"],
+      events: DEFAULT_DATA.meets["XY2026-SUDA"].events
+    };
+    store.meets[meetId] = meet;
+    store.currentMeetId = meetId;
+    saveStore();
+    renderHeader();
+    const box = document.getElementById("admCreatedBox");
+    box.style.display = "block";
+    box.innerHTML = `<div><strong>✓ 学校总管账号已生成！</strong></div>
+      <div>学校赛事码：<strong>${meetId}</strong></div>
+      <div>总管密钥：<strong>${adminToken}</strong></div>
+      <div class="muted">可将这两个凭证填入电脑版「鑫跃田径运动会编排系统」进行同步。</div>`;
+    showToast("✓ 赛事码已生成：" + meetId);
+  });
+
+  // Support URL query params (?meet=XXX&tab=judge&code=TG-1001&api=https://...)
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.get("api")) store.cloudUrl = qs.get("api");
+  if (qs.get("meet")) store.currentMeetId = qs.get("meet").toUpperCase();
+  renderHeader();
+  renderResults();
+  if (qs.get("tab")) switchTab(qs.get("tab"));
+  if (qs.get("code")) {
+    switchTab("judge");
+    enterJudgeTask(qs.get("code"));
+  }
+})();
+</script>
+</body>
+</html>
